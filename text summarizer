@@ -1,0 +1,49 @@
+import nltk from pptx import Presentation import PyPDF2 from PIL import Image import pytesseract from sumy.parsers.plaintext import PlaintextParser from sumy.nlp.tokenizers import Tokenizer from sumy.summarizers.lsa import LsaSummarizer nltk.download("punkt") nltk.download("punkt_tab")# needed for sentence splitting pytesseract.pytesseract.tesseract_cmd = r'C:\Program Files\Tesseract-OCR\tesseract.exe' 
+ 
+def summarize_text(text: str, num_sentences: int = 5) -> str: 
+    parser = PlaintextParser.from_string(text, Tokenizer("english"))     summarizer = LsaSummarizer()     summary = summarizer(parser.document, num_sentences)     return " ".join(str(s) for s in summary) def display_bullet_notes(summary: str): 
+    notes = [n.strip() for n in summary.split(". ") if n]     for note in notes: 
+        print(f"• {note.strip('.')}") 
+def input_from_textbox() -> str: 
+    print("Paste your lecture text. End with a single line containing only 'END'.")     lines = []     while True: 
+        line = input()         if line.strip() == "END": 
+            break         lines.append(line)     return "\n".join(lines) def input_from_text_file(path: str) -> str:     with open(path, "r", encoding="utf-8") as f: 
+        return f.read() 
+ 
+import PyPDF2 
+def input_from_pdf(path: str) -> str: 
+    text = ""     with open(path, "rb") as f: 
+        reader = PyPDF2.PdfReader(f)         for page in reader.pages: 
+            text += (page.extract_text() or "") + "\n"     return text 
+            
+ 
+ 
+ 
+ 
+from pptx import Presentation def input_from_pptx(path: str) -> str: 
+    text = ""     prs = Presentation(path)     for slide in prs.slides:         for shape in slide.shapes:             if hasattr(shape, "text") and shape.text.strip(): 
+                text += shape.text + "\n"     return text 
+from PIL import Image import pytesseract def input_from_handwritten_image(path: str) -> str:     return pytesseract.image_to_string(Image.open(path)) def main():     menu = """ 
+Select input type: 
+1.	Paste text 
+2.	Load a .txt file 
+3.	Load a .pdf file 
+4.	Load a .pptx file 
+5.	Load a handwritten-image 
+  0. Exit """     while True:         print(menu)         choice = input("Enter choice ▶ ")         if choice == "0":             print("👋 Bye!")             break 
+ 
+        # get the raw text         if choice == "1": 
+            text = input_from_textbox()         elif choice == "2": 
+            path = input("Enter path to .txt file ▶ ")             text = input_from_text_file(path)         elif choice == "3": 
+            path = input("Enter path to .pdf file ▶ ")             text = input_from_pdf(path)         elif choice == "4": 
+            path = input("Enter path to .pptx file ▶ ")             text = input_from_pptx(path)         elif choice == "5": 
+            path = input("Enter path to handwritten image ▶ ")             text = input_from_handwritten_image(path) 
+        else: 
+            print("❌ Invalid choice, try again.")             continue 
+ 
+        # how many sentences? 
+        try: 
+            n = int(input("How many sentences for summary? ▶ "))         except ValueError: 
+            n = 5             print("Using default of 5 sentences.") 
+ 
+        # summarize and display         summary = summarize_text(text, num_sentences=n)         display_bullet_notes(summary) 
